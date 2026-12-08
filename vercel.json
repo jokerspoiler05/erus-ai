@@ -1,7 +1,4 @@
 {
-  "functions": {
-    "app/main.py": { "maxDuration": 300, "memory": 1024 }
-  },
   "rewrites": [
     { "source": "/(.*)", "destination": "/app/main.py" }
   ]
