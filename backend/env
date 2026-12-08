@@ -1,9 +1,0 @@
-# Erus AI - API Configuration
-# Magic Hour: https://magichour.ai/account/api
-ERUS_MAGIC_HOUR_API_KEY=your_magic_hour_key_here
-
-# Replicate: https://replicate.com/account/api-tokens
-ERUS_REPLICATE_TOKEN=your_replicate_token_here
-
-# fal.ai: https://fal.ai/dashboard/keys
-ERUS_FAL_KEY=your_fal_key_here
