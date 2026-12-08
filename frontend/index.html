@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erus AI — Anime & Cartoon Video Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07070d;
+    --bg-2: #0d0d17;
+    --card: rgba(20, 20, 32, 0.7);
+    --card-border: rgba(255,255,255,0.08);
+    --text: #f5f5fa;
+    --muted: #8a8aa3;
+    --pink: #ff6ec4;
+    --purple: #7873f5;
+    --green: #4ade80;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --grad: linear-gradient(135deg, #ff6ec4 0%, #7873f5 50%, #4ade80 100%);
+    --shadow-glow: 0 0 60px rgba(120,115,245,0.35);
+  }
+  [data-theme="light"] {
+    --bg: #f7f7fb;
+    --bg-2: #ffffff;
+    --card: rgba(255,255,255,0.85);
+    --card-border: rgba(0,0,0,0.08);
+    --text: #0e0e12;
+    --muted: #666680;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    transition: background .4s, color .4s;
+    position: relative;
+    min-height: 100vh;
+  }
+  #particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.6; }
+
+  /* Floating orbs */
+  .orb {
+    position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.4;
+    z-index: 0; pointer-events: none; animation: float 20s infinite ease-in-out;
+  }
+  .orb-1 { width: 500px; height: 500px; background: var(--pink); top: -200px; left: -200px; }
+  .orb-2 { width: 600px; height: 600px; background: var(--purple); bottom: -250px; right: -200px; animation-delay: -10s; }
+  .orb-3 { width: 400px; height: 400px; background: var(--green); top: 40%; left: 30%; animation-delay: -5s; opacity: 0.15; }
+  @keyframes float {
+    0%, 100% { transform: translate(0,0) scale(1); }
+    33% { transform: translate(60px,-40px) scale(1.1); }
+    66% { transform: translate(-40px,60px) scale(0.95); }
+  }
+
+  .erus-app { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 40px 20px 80px; }
+
+  /* Header */
+  .erus-nav {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 60px; padding: 12px 20px;
+    background: var(--card); backdrop-filter: blur(20px);
+    border: 1px solid var(--card-border); border-radius: 100px;
+  }
+  .erus-brand { display: flex; align-items: center; gap: 10px; }
+  .erus-mark {
+    width: 36px; height: 36px; border-radius: 10px; background: var(--grad);
+    display: grid; place-items: center; font-weight: 900; font-size: 18px; color: #fff;
+    box-shadow: var(--shadow-glow);
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 20px rgba(120,115,245,0.5); }
+    50% { box-shadow: 0 0 40px rgba(255,110,196,0.7); }
+  }
+  .erus-brand span { font-weight: 800; font-size: 18px; letter-spacing: -0.5px; }
+  .erus-nav-actions { display: flex; gap: 8px; align-items: center; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--card-border);
+    background: rgba(255,255,255,0.03); color: var(--text); cursor: pointer;
+    display: grid; place-items: center; font-size: 16px; transition: all .2s;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.1); transform: rotate(15deg); }
+  .badge {
+    padding: 6px 12px; border-radius: 100px; font-size: 11px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    background: rgba(74,222,128,0.12); color: var(--green);
+    border: 1px solid rgba(74,222,128,0.3);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 1.5s infinite; }
+  @keyframes blink { 50% { opacity: 0.3; } }
+
+  /* Hero */
+  .hero { text-align: center; margin-bottom: 50px; }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 100px;
+    font-size: 12px; font-weight: 600; letter-spacing: 1px; color: var(--muted);
+    margin-bottom: 24px;
+  }
+  .hero-eyebrow strong { color: var(--text); }
+  .hero h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(48px, 8vw, 92px); font-weight: 700; letter-spacing: -4px;
+    line-height: 1; margin-bottom: 20px;
+  }
+  .hero h1 .grad {
+    background: var(--grad); -webkit-background-clip: text; background-clip: text;
+    color: transparent; display: inline-block;
+    animation: gradShift 6s ease infinite;
+    background-size: 200% 200%;
+  }
+  @keyframes gradShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+  .hero p { font-size: clamp(15px, 2vw, 19px); color: var(--muted); max-width: 620px; margin: 0 auto 32px; line-height: 1.6; }
+  .hero p strong { color: var(--text); font-weight: 600; }
+  .hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn-primary, .btn-ghost {
+    padding: 14px 28px; border-radius: 100px; font-weight: 700; font-size: 15px;
+    cursor: pointer; border: 0; transition: all .2s; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary { background: var(--grad); color: #fff; box-shadow: 0 8px 30px rgba(120,115,245,0.4); background-size: 200% 200%; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(255,110,196,0.5); background-position: 100% 50%; }
+  .btn-ghost { background: var(--card); color: var(--text); border: 1px solid var(--card-border); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+
+  /* Stats */
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 16px; margin: 60px 0;
+  }
+  .stat {
+    background: var(--card); backdrop-filter: blur(20px);
+    border: 1px solid var(--card-border); border-radius: 16px;
+    padding: 24px; text-align: center;
+    transition: transform .3s;
+  }
+  .stat:hover { transform: translateY(-4px); }
+  .stat-num {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 32px; font-weight: 700;
+    background: var(--grad); -webkit-background-clip: text; background-clip: text;
+    color: transparent; margin-bottom: 4px;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; }
+
+  /* Studio */
+  .studio-header { text-align: center; margin-bottom: 32px; }
+  .studio-header h2 {
+    font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 700;
+    margin-bottom: 8px; letter-spacing: -1px;
+  }
+  .studio-header p { color: var(--muted); }
+
+  .erus-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    background: var(--card); backdrop-filter: blur(20px);
+    border: 1px solid var(--card-border); border-radius: 20px;
+    padding: 8px; max-width: 640px; margin: 0 auto 24px;
+  }
+  .erus-tab {
+    padding: 16px 12px; border: 0; border-radius: 14px;
+    background: transparent; color: var(--muted); cursor: pointer;
+    font-size: 14px; font-weight: 600; font-family: inherit;
+    transition: all .25s; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .erus-tab .tab-icon { font-size: 20px; }
+  .erus-tab.active { background: var(--grad); color: #fff; box-shadow: 0 8px 24px rgba(120,115,245,0.4); }
+  .erus-tab.active .tab-icon { transform: scale(1.15); }
+  .erus-tab:not(.active):hover { background: rgba(255,255,255,0.05); color: var(--text); }
+
+  /* Panel */
+  .erus-panel {
+    background: var(--card); backdrop-filter: blur(30px);
+    border: 1px solid var(--card-border); border-radius: 24px;
+    padding: 32px; max-width: 720px; margin: 0 auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    animation: panelIn .4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(20px) scale(0.98); } to { opacity: 1; transform: none; } }
+  .erus-panel.hidden { display: none; }
+  .erus-panel h3 { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .erus-panel .hint { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+
+  /* Drop zones */
+  .drop-zone {
+    border: 2px dashed var(--card-border); border-radius: 16px;
+    padding: 32px 20px; text-align: center; cursor: pointer;
+    transition: all .2s; margin-bottom: 12px; background: rgba(255,255,255,0.02);
+  }
+  .drop-zone:hover, .drop-zone.drag {
+    border-color: var(--purple); background: rgba(120,115,245,0.08);
+    transform: scale(1.01);
+  }
+  .drop-zone.has-file { border-style: solid; border-color: var(--green); background: rgba(74,222,128,0.06); }
+  .drop-zone .dz-icon { font-size: 36px; margin-bottom: 8px; display: block; }
+  .drop-zone .dz-text { font-weight: 600; margin-bottom: 4px; }
+  .drop-zone .dz-sub { color: var(--muted); font-size: 13px; }
+  .drop-zone input[type="file"] { display: none; }
+
+  /* Inputs */
+  .field-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin: 16px 0 8px; }
+  select, textarea, input[type="text"] {
+    width: 100%; padding: 14px 16px;
+    background: rgba(255,255,255,0.03); color: var(--text);
+    border: 1px solid var(--card-border); border-radius: 12px;
+    font-family: inherit; font-size: 14px; transition: all .2s;
+  }
+  select { cursor: pointer; appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8aa3' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
+    background-repeat: no-repeat; background-position: right 16px center; background-size: 16px; padding-right: 44px;
+  }
+  select option { background: var(--bg-2); color: var(--text); }
+  select:focus, textarea:focus, input[type="text"]:focus {
+    outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(120,115,245,0.2);
+  }
+  textarea { resize: vertical; min-height: 90px; }
+
+  /* Style chips */
+  .style-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .chip {
+    padding: 8px 14px; border-radius: 100px; font-size: 13px; font-weight: 600;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--card-border);
+    color: var(--muted); cursor: pointer; transition: all .2s; font-family: inherit;
+  }
+  .chip:hover { border-color: var(--purple); color: var(--text); }
+  .chip.active { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 4px 16px rgba(120,115,245,0.4); }
+
+  .erus-btn {
+    width: 100%; padding: 16px; margin-top: 20px; border: 0; border-radius: 14px;
+    background: var(--grad); color: #fff; font-weight: 700; font-size: 15px;
+    cursor: pointer; transition: all .2s; font-family: inherit;
+    background-size: 200% 200%; display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 8px 30px rgba(120,115,245,0.4);
+  }
+  .erus-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(255,110,196,0.5); background-position: 100% 50%; }
+  .erus-btn:disabled { opacity: 0.6; cursor: wait; }
+
+  /* Progress bar */
+  .progress-wrap { margin-top: 20px; display: none; }
+  .progress-wrap.active { display: block; }
+  .progress-bar {
+    height: 6px; background: rgba(255,255,255,0.06); border-radius: 100px;
+    overflow: hidden; position: relative;
+  }
+  .progress-fill {
+    height: 100%; background: var(--grad); border-radius: 100px;
+    width: 0%; transition: width .4s ease;
+    box-shadow: 0 0 20px rgba(120,115,245,0.6);
+  }
+  .progress-label {
+    display: flex; justify-content: space-between; margin-top: 8px;
+    font-size: 12px; color: var(--muted); font-weight: 500;
+  }
+
+  /* Result */
+  .erus-result { margin-top: 24px; display: none; }
+  .erus-result.active { display: block; animation: panelIn .5s; }
+  .erus-result video {
+    width: 100%; border-radius: 16px; display: block;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .result-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .result-actions a, .result-actions button {
+    flex: 1; padding: 12px; border-radius: 10px; font-weight: 600; font-size: 13px;
+    text-align: center; text-decoration: none; cursor: pointer;
+    background: rgba(255,255,255,0.05); color: var(--text);
+    border: 1px solid var(--card-border); transition: all .2s; font-family: inherit;
+  }
+  .result-actions a:hover, .result-actions button:hover { background: rgba(255,255,255,0.1); }
+
+  /* Gallery */
+  .gallery-section { margin-top: 80px; }
+  .gallery-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .gallery-header h2 { font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; }
+  .gallery-empty {
+    text-align: center; padding: 60px 20px; color: var(--muted);
+    background: var(--card); border: 1px dashed var(--card-border); border-radius: 20px;
+  }
+  .gallery-empty .ge-icon { font-size: 48px; margin-bottom: 12px; }
+  .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .gallery-item {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 16px; overflow: hidden; transition: all .3s; position: relative;
+  }
+  .gallery-item:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
+  .gallery-item video { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: #000; }
+  .gallery-item .gi-meta { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+  .gallery-item .gi-tag { font-size: 11px; padding: 4px 8px; border-radius: 100px; background: rgba(120,115,245,0.2); color: var(--purple); font-weight: 700; letter-spacing: 0.5px; }
+  .gallery-item .gi-time { font-size: 11px; color: var(--muted); }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(200%);
+    background: var(--card); backdrop-filter: blur(30px);
+    border: 1px solid var(--card-border); border-radius: 16px;
+    padding: 14px 24px; font-size: 14px; font-weight: 600;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    display: flex; align-items: center; gap: 10px; z-index: 100;
+    transition: transform .4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { border-color: rgba(74,222,128,0.4); }
+  .toast.error { border-color: rgba(248,113,113,0.4); }
+
+  /* Footer */
+  .erus-footer {
+    text-align: center; margin-top: 80px; padding-top: 40px;
+    border-top: 1px solid var(--card-border);
+    color: var(--muted); font-size: 13px;
+  }
+  .erus-footer .f-brand { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; color: var(--text); margin-bottom: 8px; }
+  .erus-footer .f-links { display: flex; gap: 20px; justify-content: center; margin-top: 12px; }
+  .erus-footer a { color: var(--muted); text-decoration: none; transition: color .2s; }
+  .erus-footer a:hover { color: var(--purple); }
+
+  @media (max-width: 640px) {
+    .erus-app { padding: 20px 14px 60px; }
+    .erus-nav { padding: 10px 14px; }
+    .erus-panel { padding: 22px; }
+    .erus-tabs { grid-template-columns: 1fr; }
+    .hero h1 { letter-spacing: -2px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body data-theme="dark">
+
+<canvas id="particles"></canvas>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div class="erus-app">
+
+  <!-- Nav -->
+  <nav class="erus-nav">
+    <div class="erus-brand">
+      <div class="erus-mark">E</div>
+      <span>Erus AI</span>
+    </div>
+    <div class="erus-nav-actions">
+      <div class="badge" id="status-badge">LIVE</div>
+      <button class="icon-btn" id="theme-toggle" title="Toggle theme">🌙</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-eyebrow">
+      <strong>✦</strong> Powered by Erus Engine v1.1
+    </div>
+    <h1>
+      Turn <span class="grad">any video</span><br>
+      into pure anime.
+    </h1>
+    <p>Erus AI transforms videos into anime, conjures <strong>cartoon characters</strong> from text, and animates <strong>any photo</strong> into cinematic motion. Your creative studio, reimagined.</p>
+    <div class="hero-cta">
+      <button class="btn-primary" onclick="document.getElementById('studio').scrollIntoView({behavior:'smooth'})">
+        🚀 Launch Studio
+      </button>
+      <button class="btn-ghost" onclick="document.getElementById('gallery').scrollIntoView({behavior:'smooth'})">
+        🖼 View Gallery
+      </button>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat"><div class="stat-num">3</div><div class="stat-label">AI Modes</div></div>
+    <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Styles</div></div>
+    <div class="stat"><div class="stat-num">4K</div><div class="stat-label">Output</div></div>
+    <div class="stat"><div class="stat-num">~60s</div><div class="stat-label">Avg Render</div></div>
+  </div>
+
+  <!-- Studio -->
+  <section id="studio">
+    <div class="studio-header">
+      <h2>Erus Studio</h2>
+      <p>Pick a mode. Drop a file. Watch the magic.</p>
+    </div>
+
+    <div class="erus-tabs">
+      <button class="erus-tab active" data-tab="v2a">
+        <span class="tab-icon">🎬</span> Video → Anime
+      </button>
+      <button class="erus-tab" data-tab="t2c">
+        <span class="tab-icon">✨</span> Text → Character
+      </button>
+      <button class="erus-tab" data-tab="p2v">
+        <span class="tab-icon">📸</span> Photo → Video
+      </button>
+    </div>
+
+    <!-- Video → Anime -->
+    <div class="erus-panel" id="erus-panel-v2a">
+      <h3>🎬 Video → Anime</h3>
+      <p class="hint">Upload any clip — Erus AI redraws it in your chosen style.</p>
+      <form id="erus-form-v2a">
+        <div class="drop-zone" data-input="v2a-video">
+          <span class="dz-icon">📼</span>
+          <div class="dz-text">Drop your video here</div>
+          <div class="dz-sub">or click to browse · MP4, MOV, WebM</div>
+          <input type="file" name="video" id="v2a-video" accept="video/*" required>
+        </div>
+        <label class="field-label">Style</label>
+        <div class="style-chips" data-for="v2a-style">
+          <button type="button" class="chip active" data-val="Anime">Anime</button>
+          <button type="button" class="chip" data-val="3D Cartoon">3D Cartoon</button>
+          <button type="button" class="chip" data-val="Comic Book">Comic Book</button>
+          <button type="button" class="chip" data-val="Cyberpunk">Cyberpunk</button>
+          <button type="button" class="chip" data-val="Claymation">Claymation</button>
+          <button type="button" class="chip" data-val="Flat Pastel">Flat Pastel</button>
+        </div>
+        <select name="style" id="v2a-style" style="display:none">
+          <option>Anime</option><option>3D Cartoon</option><option>Comic Book</option>
+          <option>Cyberpunk</option><option>Claymation</option><option>Flat Pastel</option>
+        </select>
+        <button type="submit" class="erus-btn">✨ Generate with Erus AI</button>
+      </form>
+      <div class="progress-wrap" id="prog-v2a">
+        <div class="progress-bar"><div class="progress-fill"></div></div>
+        <div class="progress-label"><span class="prog-status">Rendering…</span><span class="prog-pct">0%</span></div>
+      </div>
+      <div class="erus-result" id="result-v2a"></div>
+    </div>
+
+    <!-- Text → Character -->
+    <div class="erus-panel hidden" id="erus-panel-t2c">
+      <h3>✨ Text → Character</h3>
+      <p class="hint">Describe any character — Erus AI brings them to life.</p>
+      <form id="e
