@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import config, engines
 from app.auth import require_api_key
-from app.database import backend_name, get_session
+from app.database import DatabaseNotConfigured, backend_name, get_session
 from app.jobs import refresh_job
 from app.models import Job, JobStatus, utcnow
 from app.schemas import ErrorOut, HealthOut, JobCreated, JobOut
@@ -122,6 +122,8 @@ async def health():
     try:
         async for db in get_session():
             await db.execute(text("SELECT 1"))
+    except DatabaseNotConfigured:
+        db_state = "not_configured"
     except Exception:
         log.exception("health check: database unavailable")
         db_state = "unavailable"
@@ -130,7 +132,7 @@ async def health():
         app=s.app_name,
         version=s.version,
         status="online" if db_state == "ok" else "degraded",
-        database=f"{backend_name()}:{db_state}",
+        database=db_state if db_state == "not_configured" else f"{backend_name()}:{db_state}",
         storage=storage_backend(),
         engines=engines.configured_engines(),
     )

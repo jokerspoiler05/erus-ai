@@ -53,6 +53,8 @@ async def test_vercel_without_database_url_is_503(client, settings_factory, auth
     r = await client.get("/api/erus/jobs", headers=auth)
     assert r.status_code == 503
     assert r.json() == {"detail": "Service is not configured"}
+    health = (await client.get("/api/erus/health")).json()
+    assert health["database"] == "not_configured" and health["status"] == "degraded"
 
 
 def test_postgres_url_normalized():
