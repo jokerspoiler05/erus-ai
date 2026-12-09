@@ -72,3 +72,80 @@ async def persist_result(provider_url: str, prefix: str) -> str:
     except (httpx.HTTPError, StorageError, KeyError, ValueError):
         log.exception("Could not re-host result; returning provider URL")
         return provider_url
+
+
+# ---------------------------------------------------------------- browser uploads
+# Mirrors generateClientTokenFromReadWriteToken() in @vercel/blob 2.9 (client.js):
+# the browser gets a short-lived token scoped to one pathname, size and content type,
+# and uploads straight to Blob, bypassing Vercel's ~4.5 MB request body limit.
+UPLOAD_PREFIX = "erus-uploads/"
+
+
+def _store_id(read_write_token: str) -> str:
+    parts = read_write_token.split("_")
+    return parts[3] if len(parts) > 3 else ""
+
+
+def generate_client_token(
+    pathname: str,
+    *,
+    allowed_content_types: list[str],
+    maximum_size_in_bytes: int,
+    valid_seconds: int = 900,
+) -> str:
+    import base64
+    import hashlib
+    import hmac
+    import json
+    import time
+
+    token = config.settings.blob_token
+    store_id = _store_id(token)
+    if not token or not store_id:
+        raise StorageError("BLOB_READ_WRITE_TOKEN is missing or invalid")
+    payload = base64.b64encode(
+        json.dumps(
+            {
+                "pathname": pathname,
+                "allowedContentTypes": allowed_content_types,
+                "maximumSizeInBytes": maximum_size_in_bytes,
+                "addRandomSuffix": True,
+                "validUntil": int((time.time() + valid_seconds) * 1000),
+            },
+            separators=(",", ":"),
+        ).encode()
+    ).decode()
+    signature = hmac.new(token.encode(), payload.encode(), hashlib.sha256).hexdigest()
+    return f"vercel_blob_client_{store_id}_" + base64.b64encode(f"{signature}.{payload}".encode()).decode()
+
+
+def is_own_upload(url: str | None) -> bool:
+    """True for files our users uploaded to this app's Blob store."""
+    if not url:
+        return False
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(url)
+    return (
+        parts.scheme == "https"
+        and (parts.hostname or "").endswith(".blob.vercel-storage.com")
+        and parts.path.startswith("/" + UPLOAD_PREFIX)
+    )
+
+
+async def delete_blob(url: str) -> None:
+    """Best-effort removal of an uploaded source file once its job has finished."""
+    settings = config.settings
+    if not settings.blob_token or not is_own_upload(url):
+        return
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(20, connect=10)) as client:
+            resp = await client.post(
+                settings.blob_api_url.rstrip("/") + "/delete",
+                headers={"authorization": f"Bearer {settings.blob_token}", "x-api-version": "12"},
+                json={"urls": [url]},
+            )
+        if resp.status_code >= 400:
+            log.warning("Blob delete failed for %s: HTTP %s", url, resp.status_code)
+    except httpx.HTTPError:
+        log.exception("Blob delete failed for %s", url)

@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import config, engines
 from app.models import Job, JobStatus, utcnow
-from app.storage import persist_result
+from app.storage import delete_blob, persist_result
 
 log = logging.getLogger("erus.jobs")
 
@@ -56,6 +56,7 @@ async def refresh_job(db: AsyncSession, job: Job) -> Job:
     if utcnow() - job.created_at > timedelta(seconds=settings.job_timeout_seconds):
         job.status, job.error, job.completed_at = JobStatus.FAILED, "Timed out", utcnow()
         await db.commit()
+        await _cleanup_input(db, job)
         return job
 
     if not await _claim(db, job):
@@ -86,4 +87,13 @@ async def refresh_job(db: AsyncSession, job: Job) -> Job:
     else:
         job.status = JobStatus.PROCESSING
     await db.commit()
+    if job.status in JobStatus.FINAL:
+        await _cleanup_input(db, job)
     return job
+
+
+async def _cleanup_input(db: AsyncSession, job: Job) -> None:
+    if job.input_url:
+        await delete_blob(job.input_url)
+        job.input_url = None
+        await db.commit()

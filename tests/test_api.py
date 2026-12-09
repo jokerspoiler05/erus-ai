@@ -328,3 +328,76 @@ def test_vercel_entrypoint_exports_app():
     from app.main import app
 
     assert exported is app
+
+
+# ---------------------------------------------------------------- direct uploads
+BLOB_RW = "vercel_blob_rw_store123_secret"
+UPLOAD_EVENT = {"type": "blob.generate-client-token", "payload": {"pathname": "erus-uploads/video/clip.mp4"}}
+
+
+async def test_upload_token_issued(client, auth, settings_factory):
+    import base64
+
+    settings_factory(blob_token=BLOB_RW, max_direct_video_mb=500)
+    r = await client.post("/api/erus/uploads", headers=auth, json=UPLOAD_EVENT)
+    assert r.status_code == 200, r.text
+    token = r.json()["clientToken"]
+    assert r.json()["type"] == "blob.generate-client-token"
+    assert token.startswith("vercel_blob_client_store123_")
+    signature, payload = base64.b64decode(token.removeprefix("vercel_blob_client_store123_")).decode().split(".")
+    claims = json.loads(base64.b64decode(payload))
+    assert claims["pathname"] == "erus-uploads/video/clip.mp4"
+    assert claims["maximumSizeInBytes"] == 500 * 1024 * 1024
+    assert "video/mp4" in claims["allowedContentTypes"]
+    assert claims["addRandomSuffix"] is True
+
+
+@pytest.mark.parametrize(
+    "pathname",
+    ["clip.mp4", "erus-uploads/video/clip.exe", "erus-uploads/photo/clip.mp4", "erus-uploads/video/../x.mp4", ""],
+)
+async def test_upload_token_rejects_bad_paths(client, auth, settings_factory, pathname):
+    settings_factory(blob_token=BLOB_RW)
+    event = {"type": "blob.generate-client-token", "payload": {"pathname": pathname}}
+    assert (await client.post("/api/erus/uploads", headers=auth, json=event)).status_code == 422
+
+
+async def test_upload_token_requires_auth_and_blob(client, auth, settings_factory):
+    settings_factory(blob_token=BLOB_RW)
+    assert (await client.post("/api/erus/uploads", json=UPLOAD_EVENT)).status_code == 401
+    settings_factory(blob_token="")
+    assert (await client.post("/api/erus/uploads", headers=auth, json=UPLOAD_EVENT)).status_code == 503
+
+
+async def test_uploaded_input_deleted_after_job(client, auth, settings_factory, mock_api):
+    settings_factory(blob_token=BLOB_RW)
+    upload = "https://store123.public.blob.vercel-storage.com/erus-uploads/video/clip-AbC123.mp4"
+    submit = mock_api.post(f"{MH}/v1/video-to-video").respond(200, json={"id": "proj-up"})
+    r = await client.post("/api/erus/video-to-anime", headers=auth, data={"video_url": upload})
+    assert r.status_code == 202, r.text
+    assert json.loads(submit.calls[0].request.content)["assets"]["video_file_path"] == upload
+
+    mock_api.get(f"{MH}/v1/video-projects/proj-up").respond(
+        200, json={"status": "complete", "downloads": [{"url": "https://cdn.mh/o.mp4"}]}
+    )
+    mock_api.get("https://cdn.mh/o.mp4").respond(200, content=b"V", headers={"content-type": "video/mp4"})
+    mock_api.put(url__startswith="https://vercel.com/api/blob/").respond(200, json={"url": "https://x/o.mp4"})
+    delete = mock_api.post("https://vercel.com/api/blob/delete").respond(200, json={})
+    assert (await client.get(f"/api/erus/jobs/{r.json()['job_id']}", headers=auth)).json()["status"] == "done"
+    assert json.loads(delete.calls[0].request.content) == {"urls": [upload]}
+
+
+async def test_existing_table_gets_new_columns(tmp_path, settings_factory):
+    import sqlalchemy as sa
+
+    url = f"sqlite+aiosqlite:///{tmp_path}/old.db"
+    settings_factory(database_url=url)
+    await database.reset_for_tests()
+    engine = sa.create_engine(f"sqlite:///{tmp_path}/old.db")
+    with engine.begin() as conn:
+        conn.execute(sa.text("CREATE TABLE jobs (id VARCHAR(32) PRIMARY KEY, owner VARCHAR(64), kind VARCHAR(20))"))
+    await database.init_db()
+    cols = {c["name"] for c in sa.inspect(engine).get_columns("jobs")}
+    engine.dispose()
+    assert {"input_url", "status_url", "completed_at", "engine", "status", "created_at"} <= cols
+    await database.reset_for_tests()

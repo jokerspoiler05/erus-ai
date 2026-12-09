@@ -11,7 +11,7 @@
 
   const state = {
     key: localStorage.getItem(KEY_STORE) || "",
-    limits: { max_upload_mb: 4, max_video_seconds: 15, max_prompt_chars: 1500 },
+    limits: { max_upload_mb: 4, max_video_seconds: 15, max_prompt_chars: 1500, direct_uploads: false },
     engines: {},
     jobs: new Map(),
     pollTimer: null,
@@ -135,8 +135,10 @@
         preview.hidden = !file;
         if (file) preview.src = URL.createObjectURL(file);
       }
-      if (file && file.size > state.limits.max_upload_mb * 1024 * 1024) {
-        showNotice(`That file is over ${state.limits.max_upload_mb} MB. Upload it somewhere and use “From URL”.`);
+      const kind = input.name === "photo" ? "photo" : "video";
+      const maxMb = fileLimitMb(kind);
+      if (file && file.size > maxMb * 1024 * 1024) {
+        showNotice(`That file is over ${maxMb} MB. Use a smaller file, or upload it somewhere and use “From URL”.`);
       } else {
         hideNotice();
       }
@@ -155,10 +157,23 @@
     update();
   });
 
+  // Largest file the browser can send: direct-to-storage when available,
+  // otherwise through the API (limited by Vercel's request body cap).
+  function fileLimitMb(kind) {
+    const l = state.limits;
+    if (!l.direct_uploads) return l.max_upload_mb;
+    return kind === "photo" ? l.max_direct_photo_mb : l.max_direct_video_mb;
+  }
+
+  function formatMb(mb) {
+    return mb >= 1024 ? `${+(mb / 1024).toFixed(1)} GB` : `${mb} MB`;
+  }
+
   function renderLimits() {
-    const { max_upload_mb: mb, max_video_seconds: secs } = state.limits;
+    const { max_video_seconds: secs } = state.limits;
     $$('[data-limit="upload"]').forEach((el) => {
-      el.textContent = `${el.textContent.split(" · ")[0]} · up to ${mb} MB`;
+      const kind = el.closest(".drop").querySelector("input").name === "photo" ? "photo" : "video";
+      el.textContent = `${el.textContent.split(" · ")[0]} · up to ${formatMb(fileLimitMb(kind))}`;
     });
     $$('[data-limit="seconds"]').forEach((el) => {
       el.textContent = `Clips are limited to ${secs} seconds.`;
@@ -214,6 +229,32 @@
     });
   }
 
+  // ---------------------------------------------------------------- direct uploads
+  const CONTENT_TYPES = {
+    mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", m4v: "video/x-m4v",
+    jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp",
+  };
+  const EXT_FOR_TYPE = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "video/x-m4v": "m4v",
+    "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+  let blobClient = null;
+
+  async function uploadDirect(file, kind, onProgress) {
+    blobClient = blobClient || (await import("/static/vendor/blob-client.js"));
+    let ext = (file.name.split(".").pop() || "").toLowerCase();
+    if (!CONTENT_TYPES[ext]) ext = EXT_FOR_TYPE[file.type] || "";
+    if (!CONTENT_TYPES[ext]) throw new Error("That file type is not supported.");
+    const base = (file.name.replace(/\.[^.]*$/, "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[^A-Za-z0-9]+/, "") || kind).slice(0, 60);
+    const blob = await blobClient.upload(`erus-uploads/${kind}/${base}.${ext}`, file, {
+      access: "public",
+      handleUploadUrl: API + "/uploads",
+      headers: { "X-API-Key": state.key },
+      contentType: CONTENT_TYPES[ext],
+      multipart: file.size > 50 * 1024 * 1024,
+      onUploadProgress: ({ percentage }) => onProgress(Math.round(percentage)),
+    });
+    return blob.url;
+  }
+
   const notice = $("#notice");
   function showNotice(text, ok = false) {
     notice.textContent = text;
@@ -243,6 +284,23 @@
       button.textContent = "Sending…";
       hideNotice();
       try {
+        // Large files go straight from the browser to storage; the API only gets the link.
+        const fileInput = $("input[type=file]:not([disabled])", form);
+        const file = fileInput && fileInput.files[0];
+        if (file && state.limits.direct_uploads) {
+          const kind = fileInput.name === "photo" ? "photo" : "video";
+          let url;
+          try {
+            url = await uploadDirect(file, kind, (pct) => { button.textContent = `Uploading… ${pct}%`; });
+          } catch (err) {
+            throw new Error(/Failed to +retrieve the client token/i.test(err.message)
+              ? "Upload was refused. Check your API key and daily limit."
+              : `Upload failed: ${err.message.replace(/^Vercel Blob: /, "")}`);
+          }
+          data.delete(fileInput.name);
+          data.set(kind === "photo" ? "photo_url" : "video_url", url);
+          button.textContent = "Starting…";
+        }
         const res = await api("/" + form.dataset.endpoint, { method: "POST", body: data });
         showNotice("Started! It usually takes a few minutes. You can leave this page open.", true);
         const job = await api("/jobs/" + res.job_id).catch(() => ({ id: res.job_id, status: res.status }));

@@ -42,6 +42,8 @@ class Job(Base):
     result_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Shown to the client. Internal provider detail goes to the logs, not here.
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # A source file we hold in Blob storage for this job; deleted once the job ends.
+    input_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     style: Mapped[str | None] = mapped_column(String(64), nullable=True)
     prompt: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

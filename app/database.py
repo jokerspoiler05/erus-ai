@@ -103,7 +103,24 @@ async def init_db() -> None:
 
         async with get_engine().begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+            await conn.run_sync(_add_missing_columns)
         _initialized = True
+
+
+def _add_missing_columns(sync_conn) -> None:
+    """Minimal forward migration: add columns that are missing from tables that already exist."""
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(sync_conn)
+    for table in Base.metadata.sorted_tables:
+        existing = {col["name"] for col in inspector.get_columns(table.name)}
+        for column in table.columns:
+            if column.name in existing:
+                continue
+            # Added as nullable so existing rows stay valid; the app always sets required fields.
+            ddl_type = column.type.compile(dialect=sync_conn.dialect)
+            log.info("Adding column %s.%s", table.name, column.name)
+            sync_conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN "{column.name}" {ddl_type}'))
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:

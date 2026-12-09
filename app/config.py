@@ -54,7 +54,11 @@ class Settings:
 
     # Cost and abuse controls
     daily_job_limit: int = field(default_factory=lambda: _env_int("ERUS_DAILY_JOB_LIMIT", 25))
+    # Files sent through the API itself (Vercel caps request bodies at ~4.5 MB).
     max_upload_mb: float = field(default_factory=lambda: _env_float("ERUS_MAX_UPLOAD_MB", 4.0))
+    # Files the browser uploads straight to Vercel Blob (no Vercel body limit).
+    max_direct_video_mb: float = field(default_factory=lambda: _env_float("ERUS_MAX_DIRECT_VIDEO_MB", 500.0))
+    max_direct_photo_mb: float = field(default_factory=lambda: _env_float("ERUS_MAX_DIRECT_PHOTO_MB", 25.0))
     max_video_seconds: float = field(default_factory=lambda: _env_float("ERUS_MAX_VIDEO_SECONDS", 15.0))
     max_prompt_chars: int = field(default_factory=lambda: _env_int("ERUS_MAX_PROMPT_CHARS", 1500))
     job_timeout_seconds: int = field(default_factory=lambda: _env_int("ERUS_JOB_TIMEOUT_SECONDS", 1800))

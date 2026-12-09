@@ -21,8 +21,10 @@ Interactive API docs are served at `/docs`.
    set `DATABASE_URL` to its connection string. Tables are created automatically.
    The app refuses to run on Vercel without one, because `/tmp` SQLite would silently lose jobs.
 2. **Storage:** create a Vercel Blob store and connect it to the project. This sets
-   `BLOB_READ_WRITE_TOKEN`. Finished videos are copied there, because provider
-   download links expire.
+   `BLOB_READ_WRITE_TOKEN`. It is needed for two things: large uploads (the web page
+   sends files straight to Blob, bypassing Vercel's ~4.5 MB request limit) and keeping
+   finished videos, because provider download links expire. Uploaded source files are
+   deleted once their job finishes.
 3. **Keys:** set `ERUS_API_KEYS` (see below) and the provider keys for the features you want.
    A feature whose key is missing returns `503`.
 4. Deploy. `vercel.json` routes all paths to `api/index.py` and allows 60 s per request.
@@ -39,7 +41,9 @@ Interactive API docs are served at `/docs`.
 | `ERUS_FAL_KEY` | none | Enables photo → video. |
 | `BLOB_READ_WRITE_TOKEN` | none | Keeps results permanently on Vercel Blob. |
 | `ERUS_DAILY_JOB_LIMIT` | `25` | Jobs per API key per rolling 24 h (`0` = unlimited). |
-| `ERUS_MAX_UPLOAD_MB` | `4` | Largest direct upload. Vercel rejects request bodies over ~4.5 MB. |
+| `ERUS_MAX_DIRECT_VIDEO_MB` | `500` | Largest video the web page uploads (straight to Vercel Blob). |
+| `ERUS_MAX_DIRECT_PHOTO_MB` | `25` | Largest photo the web page uploads (straight to Vercel Blob). |
+| `ERUS_MAX_UPLOAD_MB` | `4` | Largest file sent *through* the API as multipart. Vercel rejects request bodies over ~4.5 MB. |
 | `ERUS_MAX_VIDEO_SECONDS` | `15` | Longest clip sent to Magic Hour (cost control). |
 | `ERUS_MAX_PROMPT_CHARS` | `1500` | Longest prompt / motion text. |
 | `ERUS_JOB_TIMEOUT_SECONDS` | `1800` | Jobs still running after this are marked failed. |
@@ -71,6 +75,11 @@ curl -H "X-API-Key: $KEY" -F photo=@me.jpg -F motion="slow smile, hair moving" -
 # Poll
 curl -H "X-API-Key: $KEY" https://your-app.vercel.app/api/erus/jobs/<job_id>
 ```
+
+**Large files from your own client:** call `POST /api/erus/uploads` through
+`upload()` from `@vercel/blob/client` (`handleUploadUrl: "/api/erus/uploads"`, the API key in
+`headers`, pathname `erus-uploads/video/<name>.mp4` or `erus-uploads/photo/<name>.jpg`), then pass
+the returned URL as `video_url` / `photo_url`. The web page does exactly this.
 
 `GET /api/erus/styles` lists the styles. `GET /api/erus/health` reports database, storage
 and which engines are configured.

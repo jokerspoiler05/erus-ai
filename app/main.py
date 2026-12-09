@@ -46,7 +46,7 @@ async def _security_headers(request: Request, call_next):
         response.headers.setdefault(
             "Content-Security-Policy",
             "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; "
-            "connect-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'",
+            "connect-src 'self' https://vercel.com; style-src 'self'; script-src 'self'; frame-ancestors 'none'",
         )
     return response
 
