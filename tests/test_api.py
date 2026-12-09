@@ -15,7 +15,13 @@ FAL_REQ = f"{FAL}/fal-ai/kling-video/requests/req-1"
 
 # ---------------------------------------------------------------- basics
 async def test_root_and_health(client):
-    assert (await client.get("/")).status_code == 200
+    root = await client.get("/")
+    assert root.status_code == 200
+    assert root.headers["content-type"].startswith("text/html")
+    assert "Erus" in root.text
+    for asset, ctype in [("styles.css", "text/css"), ("app.js", "javascript"), ("favicon.svg", "image/svg")]:
+        r = await client.get(f"/static/{asset}")
+        assert r.status_code == 200 and ctype in r.headers["content-type"], asset
     r = await client.get("/api/erus/health")
     assert r.status_code == 200
     body = r.json()

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Erus AI: turn videos and photos into animation</title>
+  <meta name="description" content="Turn any video into anime, create cartoon characters from text, and animate any photo.">
+  <meta name="theme-color" content="#0f0d1a">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top__inner">
+      <a class="brand" href="/">
+        <img src="/static/favicon.svg" alt="" width="28" height="28">
+        <span>Erus<span class="brand__ai">AI</span></span>
+      </a>
+      <button class="key-btn" id="keyBtn" type="button" aria-haspopup="dialog">
+        <span class="dot" id="keyDot" aria-hidden="true"></span>
+        <span id="keyLabel">Add API key</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Bring anything to life<br><span class="grad">as animation</span></h1>
+      <p class="hero__sub">Turn a video into anime, create a character from a sentence, or animate a still photo.</p>
+    </section>
+
+    <section class="card" aria-labelledby="createTitle">
+      <h2 id="createTitle" class="sr-only">Create</h2>
+      <div class="tabs" role="tablist" aria-label="Feature">
+        <button class="tab" role="tab" id="tab-video" aria-controls="panel-video" aria-selected="true" data-engine="magic_hour">
+          <span class="tab__icon" aria-hidden="true">🎬</span>Video → Anime
+        </button>
+        <button class="tab" role="tab" id="tab-text" aria-controls="panel-text" aria-selected="false" tabindex="-1" data-engine="replicate">
+          <span class="tab__icon" aria-hidden="true">✍️</span>Text → Character
+        </button>
+        <button class="tab" role="tab" id="tab-photo" aria-controls="panel-photo" aria-selected="false" tabindex="-1" data-engine="fal">
+          <span class="tab__icon" aria-hidden="true">📷</span>Photo → Video
+        </button>
+      </div>
+
+      <!-- Video to anime -->
+      <form class="panel" id="panel-video" role="tabpanel" aria-labelledby="tab-video" data-endpoint="video-to-anime">
+        <div class="source-toggle" role="radiogroup" aria-label="Video source">
+          <label><input type="radio" name="vsrc" value="file" checked> Upload</label>
+          <label><input type="radio" name="vsrc" value="url"> From URL</label>
+        </div>
+        <label class="drop" data-src="file">
+          <input type="file" name="video" accept="video/mp4,video/quicktime,video/webm,video/x-m4v,.mp4,.mov,.webm,.m4v">
+          <span class="drop__text"><strong>Choose a video</strong><small class="hint" data-limit="upload">MP4, MOV, WebM</small></span>
+        </label>
+        <label class="field" data-src="url" hidden>
+          <span>Video URL</span>
+          <input type="url" name="video_url" placeholder="https://…/clip.mp4" inputmode="url">
+          <small class="hint">Public https link ending in .mp4, .mov, .webm or .m4v. Use this for large files.</small>
+        </label>
+        <div class="field">
+          <span>Style</span>
+          <div class="chips" data-styles role="radiogroup" aria-label="Style"></div>
+        </div>
+        <div class="row">
+          <label class="field"><span>Start (s)</span><input type="number" name="start_seconds" value="0" min="0" step="0.5"></label>
+          <label class="field"><span>End (s)</span><input type="number" name="end_seconds" value="5" min="0.5" step="0.5"></label>
+        </div>
+        <small class="hint" data-limit="seconds"></small>
+        <button class="go" type="submit">Animate video</button>
+      </form>
+
+      <!-- Text to character -->
+      <form class="panel" id="panel-text" role="tabpanel" aria-labelledby="tab-text" data-endpoint="text-to-character" hidden>
+        <label class="field">
+          <span>Describe your character</span>
+          <textarea name="prompt" rows="4" required placeholder="A small fox knight in silver armour, waving at the camera in a sunny meadow"></textarea>
+          <small class="hint counter" data-counter="prompt"></small>
+        </label>
+        <div class="field">
+          <span>Style</span>
+          <div class="chips" data-styles role="radiogroup" aria-label="Style"></div>
+        </div>
+        <button class="go" type="submit">Create character</button>
+      </form>
+
+      <!-- Photo to video -->
+      <form class="panel" id="panel-photo" role="tabpanel" aria-labelledby="tab-photo" data-endpoint="photo-to-video" hidden>
+        <div class="source-toggle" role="radiogroup" aria-label="Photo source">
+          <label><input type="radio" name="psrc" value="file" checked> Upload</label>
+          <label><input type="radio" name="psrc" value="url"> From URL</label>
+        </div>
+        <label class="drop" data-src="file">
+          <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+          <img class="drop__preview" alt="" hidden>
+          <span class="drop__text"><strong>Choose a photo</strong><small class="hint" data-limit="upload">JPEG, PNG, WebP</small></span>
+        </label>
+        <label class="field" data-src="url" hidden>
+          <span>Photo URL</span>
+          <input type="url" name="photo_url" placeholder="https://…/portrait.jpg" inputmode="url">
+        </label>
+        <label class="field">
+          <span>Motion</span>
+          <input type="text" name="motion" value="gentle smile, hair swaying, cinematic camera push-in">
+        </label>
+        <div class="field">
+          <span>Length</span>
+          <div class="chips" role="radiogroup" aria-label="Length">
+            <label class="chip"><input type="radio" name="duration" value="5" checked><span>5 s</span></label>
+            <label class="chip"><input type="radio" name="duration" value="10"><span>10 s</span></label>
+          </div>
+        </div>
+        <button class="go" type="submit">Animate photo</button>
+      </form>
+
+      <p class="notice" id="notice" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <section class="jobs" aria-labelledby="jobsTitle">
+      <div class="jobs__head">
+        <h2 id="jobsTitle">Your creations</h2>
+        <button class="link" id="refreshBtn" type="button">Refresh</button>
+      </div>
+      <p class="empty" id="emptyJobs">Your creations will appear here.</p>
+      <ul class="grid" id="jobList"></ul>
+    </section>
+  </main>
+
+  <footer class="foot wrap">
+    <span>Erus AI</span>
+    <a href="/docs">API docs</a>
+  </footer>
+
+  <dialog class="modal" id="keyDialog" aria-labelledby="keyTitle">
+    <form method="dialog" id="keyForm">
+      <h2 id="keyTitle">API key</h2>
+      <p class="muted">Paste the key you were given. It is stored only in this browser.</p>
+      <label class="field">
+        <span>Key</span>
+        <input type="password" name="key" id="keyInput" autocomplete="off" spellcheck="false" required>
+      </label>
+      <div class="modal__actions">
+        <button class="link" value="clear" type="submit" id="keyClear">Remove</button>
+        <button class="link" value="cancel" formnovalidate>Cancel</button>
+        <button class="go go--small" value="save" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="jobTpl">
+    <li class="job">
+      <div class="job__media"><div class="job__spinner" aria-hidden="true"></div></div>
+      <div class="job__body">
+        <div class="job__meta"><span class="badge"></span><span class="job__kind"></span></div>
+        <p class="job__text"></p>
+        <a class="job__dl link" download hidden>Download</a>
+      </div>
+    </li>
+  </template>
+</body>
+</html>

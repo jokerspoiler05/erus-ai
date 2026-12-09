@@ -144,6 +144,13 @@ async def about():
         "tagline": "Turn any video into anime. Create any cartoon character. Animate any photo.",
         "version": s.version,
         "features": ["Video-to-Anime", "Text-to-Character-Video", "Photo-to-Video"],
+        "engines": engines.configured_engines(),
+        "limits": {
+            "max_upload_mb": s.max_upload_mb,
+            "max_video_seconds": s.max_video_seconds,
+            "max_prompt_chars": s.max_prompt_chars,
+            "daily_job_limit": s.daily_job_limit,
+        },
     }
 
 
@@ -165,7 +172,7 @@ async def video_to_anime(
 ):
     _validate_style(style)
     if (video is None) == (not video_url):
-        raise HTTPException(422, "Send exactly one of `video` or `video_url`")
+        raise HTTPException(422, "Send either a video file or a video_url, not both")
     if end_seconds <= start_seconds:
         raise HTTPException(422, "end_seconds must be greater than start_seconds")
     if end_seconds - start_seconds > config.settings.max_video_seconds:
@@ -227,7 +234,7 @@ async def photo_to_video(
     if duration not in FAL_DURATIONS:
         raise HTTPException(422, "duration must be 5 or 10")
     if (photo is None) == (not photo_url):
-        raise HTTPException(422, "Send exactly one of `photo` or `photo_url`")
+        raise HTTPException(422, "Send either a photo file or a photo_url, not both")
 
     if photo_url:
         image = _https_url(photo_url, "photo_url")
